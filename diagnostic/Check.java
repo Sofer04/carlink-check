@@ -147,6 +147,20 @@ public class Check extends Activity {
             runOnUiThread(()->Toast.makeText(this,"Отчёт сохранён",Toast.LENGTH_SHORT).show());
         }).start();
     }
+    String readProperty(String key){
+        try(BufferedReader br=new BufferedReader(new InputStreamReader(
+                new ProcessBuilder("/system/bin/getprop",key).start().getInputStream()))){
+            String s=br.readLine();
+            if(s!=null&&!s.trim().isEmpty())return clean(s);
+        }catch(Exception ignored){}
+        return "нет данных";
+    }
+    String packageState(String id){
+        try{
+            PackageInfo p=getPackageManager().getPackageInfo(id,PackageManager.GET_DISABLED_COMPONENTS);
+            return (p.applicationInfo.enabled?"вкл. ":"откл. ")+clean(p.versionName);
+        }catch(Exception ex){return "не виден";}
+    }
     String properties(){
         StringBuilder values=new StringBuilder();
         Set<String> keys=new HashSet<>(Arrays.asList("ro.board.platform","ro.product.board","ro.soc.model","ro.hardware",
@@ -276,6 +290,13 @@ public class Check extends Activity {
         }catch(Exception ex){video.append("Опрос декодеров неполный\n");}
         String screen=m.widthPixels+" × "+m.heightPixels;
         String link=score==1?"Кандидат": "CarLink";
+        section(out,"CarPlay на FYT","Android API  "+Build.VERSION.SDK_INT+
+            "\npersist.lsec.iphone_usb = "+readProperty("persist.lsec.iphone_usb")+
+            "\nsys.fyt.bluetooth_type = "+readProperty("sys.fyt.bluetooth_type")+
+            "\nШтатный  "+packageState("com.syu.carlink")+
+            "\nНовый  "+packageState("com.carlink.app")+
+            "\nUSB-устройств  "+(devices<0?"?":devices)+
+            "\nНет данных ≠ выключено");
         section(out,"Магнитола",clean(Build.MODEL)+"\nAndroid "+Build.VERSION.RELEASE+"   •   "+screen+"\n"+
             link+" — "+best+"\nОЗУ "+mb(ram.totalMem)+"   •   H.264 × "+avc+"\nUSB-устройств "+(devices<0?"?":devices)+"   •   BT "+bt+"\nWi-Fi "+wifi+"   •   5 ГГц "+band);
         section(out,"Поиск CarLink",apps.length()==0?"Среди видимых приложений совпадений по имени нет.\nОткройте настройки Android → Приложения → CarLink и сфотографируйте сведения о нём.":apps.toString());
